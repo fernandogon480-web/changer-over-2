@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Production Time + Changeover Calculator</title>
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background:#f6f7fb;
+      color:#111;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background:#111827;
+      color:#fff;
+    }
+
+    header .title {
+      max-width: 70%;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      opacity: .85;
+      font-size: 13px;
+    }
+
+    .logo {
+      height: 60px;
+      max-width: 180px;
+      object-fit: contain;
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background:#fff;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 6px 16px rgba(0,0,0,.06);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .row {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 700px) {
+      .row.two { grid-template-columns: 1fr 1fr; }
+    }
+
+    label {
+      font-size: 12px;
+      color:#374151;
+      margin-bottom: 6px;
+      display:block;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .btns {
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .primary { background:#2563eb; color:#fff; }
+    .ghost { background:#e5e7eb; }
+    .danger { background:#ef4444; color:#fff; }
+
+    .kpi {
+      display:grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 700px) {
+      .kpi { grid-template-columns: 1fr 1fr; }
+    }
+
+    .box {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      background:#fafafa;
+    }
+
+    .name {
+      font-size: 12px;
+      color:#6b7280;
+    }
+
+    .val {
+      font-size: 20px;
+      font-weight: 900;
+      margin-top: 6px;
+    }
+
+    .muted {
+      font-size: 12px;
+      color:#6b7280;
+      margin-top: 4px;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .warn { background:#fffbeb; border:1px solid #f59e0b; }
+    .ok { background:#ecfdf5; border:1px solid #10b981; }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="title">
+    <h1>Production Time & Changeover Calculator</h1>
+    <p>Cases left ÷ rate = hours remaining & estimated changeover time</p>
+  </div>
+
+  <!-- LOGO -->
+  <img src="mccain-logo.png" alt="McCain Logo" class="logo">
+</header>
+
+<div class="wrap">
+  <div class="card">
+
+    <h2>Inputs</h2>
+
+    <div class="row two">
+      <div>
+        <label>Cases left to run</label>
+        <input id="casesLeft" type="number">
+      </div>
+      <div>
+        <label>Average rate (cases/hour)</label>
+        <input id="rateCph" type="number">
+      </div>
+    </div>
+
+    <div class="row two">
+      <div>
+        <label>Current time (optional)</label>
+        <input id="nowTime" type="datetime-local">
+      </div>
+      <div>
+        <label>Total cases planned (±5%)</label>
+        <input id="totalCases" type="number">
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="primary" onclick="calc()">Calculate</button>
+      <button class="ghost" onclick="setNow()">Set Now</button>
+      <button class="danger" onclick="resetAll()">Reset</button>
+    </div>
+
+    <div class="kpi">
+      <div class="box">
+        <div class="name">Hours remaining</div>
+        <div class="val" id="hoursRemaining">—</div>
+      </div>
+
+      <div class="box">
+        <div class="name">Estimated changeover time</div>
+        <div class="val" id="changeoverTime">—</div>
+      </div>
+
+      <div class="box">
+        <div class="name">Allowed case range (±5%)</div>
+        <div class="val" id="caseRange">—</div>
+      </div>
+
+      <div class="box">
+        <div class="name">Changeover time window</div>
+        <div class="val" id="timeRange">—</div>
+      </div>
+    </div>
+
+    <div id="statusBox" class="status warn">
+      Enter values and click Calculate
+    </div>
+
+  </div>
+</div>
+
+<script>
+function setNow() {
+  const d = new Date();
+  document.getElementById("nowTime").value =
+    d.toISOString().slice(0,16);
+}
+
+function resetAll() {
+  document.querySelectorAll("input").forEach(i => i.value = "");
+  document.querySelectorAll(".val").forEach(v => v.textContent = "—");
+}
+
+function calc() {
+  const cases = +casesLeft.value;
+  const rate = +rateCph.value;
+  const total = +totalCases.value;
+  const now = nowTime.value ? new Date(nowTime.value) : new Date();
+
+  if (cases <= 0 || rate <= 0) {
+    statusBox.className = "status warn";
+    statusBox.innerHTML = "⚠️ Enter valid cases and rate";
+    return;
+  }
+
+  const hours = cases / rate;
+  const finish = new Date(now.getTime() + hours * 3600000);
+
+  hoursRemaining.textContent =
+    Math.floor(hours) + "h " + Math.round((hours % 1) * 60) + "m";
+
+  changeoverTime.textContent =
+    finish.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+
+  if (total > 0) {
+    caseRange.textContent =
+      Math.round(total*0.95) + " – " + Math.round(total*1.05);
+  }
+
+  const early = new Date(now.getTime() + (cases/(rate*1.05))*3600000);
+  const late  = new Date(now.getTime() + (cases/(rate*0.95))*3600000);
+
+  timeRange.textContent =
+    early.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) +
+    " – " +
+    late.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+
+  statusBox.className = "status ok";
+  statusBox.innerHTML = "✅ Changeover time calculated";
+}
+</script>
+
+</body>
+</html>
